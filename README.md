@@ -26,28 +26,19 @@ For QEMU, we use a `.qcow2` image and a launch script that enables KVM accelerat
 * **Image Location:** [Download here](https://drive.google.com/file/d/1JxlSNhzmaf5TpHkMQiLing_z8YaEWDMY/view?usp=sharing)
 * **Script Location:** `run_qemu.sh`
 
-#### Script Content (`run_qemu.sh`)
-
-```bash
-#!/bin/bash
-qemu-system-x86_64 \
-  -m 2G \
-  -smp 2 \
-  -cpu host,vmx=on \
-  -drive file=<path_to_qcow>,format=qcow2 \
-  -net nic -net user \
-  -enable-kvm
-```
-
 #### Instructions
 
-`cd infrastructure/qemu/scripts`
+Enter the workshop's repo (if you haven't yet, clone it on your device), and
+run these commands on your device:
 
-`chmod +x run_qemu.sh`
-
-`./run_qemu.sh`
+```console
+chmod +x run_qemu.sh
+./run_qemu.sh /path/to/your/.qcow
+```
 
 > The user and password are student.
+
+Now you have a working CLI environment with **Xen**.
 
 ### 3. Using VirtualBox
 
