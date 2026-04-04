@@ -48,3 +48,16 @@ qemu-system-x86_64 \
 `./run_qemu.sh`
 
 > The user and password are student.
+
+### 3. Using VirtualBox
+
+Firstly make sure to install VirtualBox from the [Official Source](https://www.virtualbox.org/wiki/Downloads).
+
+After succesfull install, to install Xen, please refer to the guide in `VBOXSETUP.md`.
+
+### 4. Workshop Tasks
+
+If you made it here, **congrats!** Now you can continue on with the workshop by
+following the tasks in the `./workshop-tasks` directory, in order of difficulty:
+`Tasks-Basic.md`, `Advanced-Config.md`, and if you're feeling adventurous, you
+can build Xen **from source** by following: `Build-From-Source.md`.
