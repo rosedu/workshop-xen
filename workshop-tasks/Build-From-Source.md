@@ -17,7 +17,7 @@ To do that, you need to compile Xen from its raw C source code.
    sudo apt autoremove
    ```
 
-1. Grab the Source Code
+1. **Grab the Source Code**
 
    We will clone the official upstream repository straight from Xenbits.
 
@@ -30,7 +30,7 @@ To do that, you need to compile Xen from its raw C source code.
 1. **Configure the Build Environment**
 
    The Xen codebase is massive and contains tools for many different
-   architectures (ARM, x86, etc.). We need to configure the build system
+   architectures (ARM, x86, etc). We need to configure the build system
    for our specific machine.
 
    Run the configuration script:
@@ -79,7 +79,7 @@ To do that, you need to compile Xen from its raw C source code.
    sudo make install-tools
    ```
 
-   Tell the system to start the Xen daemon on boot, and update GRUB to
+   Tell the system to start the Xen daemon at boot, and update GRUB to
    find our newly compiled hypervisor:
 
    ```console

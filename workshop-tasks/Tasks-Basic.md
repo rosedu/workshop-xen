@@ -3,7 +3,7 @@
 Now that your VM is set up and Xen is successfully running,
 it's time to actually use it.
 
-### 1). Exploration
+### 1. Exploration
 
 First, let's verify that Xen is actually in charge. In a normal Linux
 system, the kernel owns everything. Under Xen, the hypervisor owns the
@@ -32,10 +32,10 @@ called Domain-0 (or Dom0).
    `r-----`. This means it is currently running. Dom0 is special because
    it contains the drivers to talk to your hard drive and network card.
 
-### 2). Getting Familiar with Xen
+### 2. Getting Familiar with Xen
 
 This is where the fun begins. We are going to create an unprivileged guest
-virtual machine, known as a **DomU**(Domain-User).
+virtual machine, known as a **DomU** (Domain-User).
 
 #### Creating your first DomU
 
@@ -52,8 +52,8 @@ create a directory for it:
 
 1. Now, tell `xen-tools` to create a new image. We will call it `guest1`.
 
-   > Note: this might take a minute as it downloads and upacks a minimal Debian
-   \ Ubuntu file system).
+   > Note: this might take a minute as it downloads and unpacks a minimal
+   Debian \ Ubuntu file system).
 
    ```console
    sudo xen-create-image --hostname=guest1 --memory=512mb --vcpus=1 \
@@ -69,8 +69,8 @@ us. Let's look in it:
    cat /etc/xen/guest1.cong
    ```
 
-   **Why do we need this?** This `.cfg` file is the blueprint. It tell
-   the hypervisor how much RAM, how many CPU's and which hard drive file
+   **Why do we need this?** This `.cfg` file is the blueprint. It tells
+   the hypervisor how much RAM, how many CPU cores and which hard drive file
    to give to the guest when it boots up.
 
 #### Managing the guest lifecycle
