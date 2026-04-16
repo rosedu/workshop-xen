@@ -75,6 +75,17 @@ us. Let's look in it:
 
 #### Managing the guest lifecycle
 
+First we need to setup a **bridge**:
+
+```bash
+sudo ip addr flush dev ens3
+sudo ip link add name xenbr0 type bridge
+sudo ip link set dev ens3 master xenbr0
+sudo ip link set dev ens3 up
+sudo ip link set dev xenbr0 up
+sudo dhclient xenbr0
+```
+
 Let's turn it on and play with it!
 
 1. **Boot up the guest:**
