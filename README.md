@@ -30,7 +30,7 @@ Slides: [`slides/xen-workshop.pdf`](slides/xen-workshop.pdf) (editable: [`slides
 
 ## Setup: build Xen yourself, then boot into it
 
-You start from a plain **Debian 13 VM** (QEMU/KVM on your laptop, no Xen in it yet). You build Xen **4.22.1** (latest stable, released 27 Nov 2026) from source, install it, reboot, and the same Debian comes back up as **Dom0** on top of your hypervisor.
+You start from a plain **Debian 13 VM** (VirtualBox, VMware or QEMU/KVM on your laptop, no Xen in it yet). You build Xen **4.22.1** (latest stable, released 27 Nov 2026) from source, install it, reboot, and the same Debian comes back up as **Dom0** on top of your hypervisor.
 
 Download the image the day before, not at the venue (about 1.5 GiB): [xen-workshop.qcow2](https://github.com/rosedu/workshop-xen/releases/download/images-v1/xen-workshop.qcow2) (QEMU/KVM), [xen-workshop.ova](https://github.com/rosedu/workshop-xen/releases/download/images-v1/xen-workshop.ova) (VirtualBox, VMware), and [SHA256SUMS](https://github.com/rosedu/workshop-xen/releases/download/images-v1/SHA256SUMS). Check the download with `sha256sum -c SHA256SUMS`. Log in as `root`, password `xen`; the Xen source is already cloned in `/root/xen`.
 
@@ -69,11 +69,12 @@ sudo apt install build-essential git bison flex pkg-config python3-dev \
     libsystemd-dev systemd-dev
 ```
 
-### 2. Clone and build
+### 2. Build
+
+On the workshop image the source is already in `/root/xen` (tag `RELEASE-4.22.1`). On your own Debian, clone it first: `git clone --depth 1 -b RELEASE-4.22.1 https://gitlab.com/xen-project/xen.git /root/xen`.
 
 ```bash
-git clone --depth 1 -b RELEASE-4.22.1 https://gitlab.com/xen-project/xen.git
-cd xen
+cd /root/xen
 ./configure --prefix=/usr --enable-systemd --disable-docs --disable-stubdom \
             --with-system-qemu=/usr/bin/qemu-system-i386
 make -j$(nproc) dist-xen      # the hypervisor: xen/xen.gz
@@ -82,7 +83,7 @@ make -j$(nproc) dist-tools    # xl, xenstored, libxenstore, libxenevtchn, ...
 
 `--enable-systemd` is needed: without it the build installs no `xenstored.service`, `xenconsoled.service` or `xen-init-dom0.service`. `--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
 
-Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–5.
+Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–6.
 
 ### 3. Install and make it boot by default
 

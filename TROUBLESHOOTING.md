@@ -77,7 +77,7 @@ Start with `sudo ./check-setup.sh ex6` in Dom0 and `check` inside the guest.
 
 - QEMU: use `-enable-kvm`; without KVM it works but is slow.
 - Apple Silicon Macs cannot run x86 Xen at a usable speed: ask for a lab machine.
-- SSH into the QEMU VM: `ssh -p 2222 user@localhost`.
+- SSH into the QEMU VM: `ssh -p 2222 root@localhost` (password `xen`).
 
 ## Still stuck
 
