@@ -33,6 +33,20 @@ for b in ex6-cross/evt-b ex6-cross/gnt-b; do
     [ -x "$b" ] && cp "$b" rootfs/bin/ && echo "added $b"
 done
 
+# `check` runs at boot and can be run again by hand inside the guest.
+cat > rootfs/bin/check <<'CHECK'
+#!/bin/busybox sh
+ok=1
+for d in evtchn gntdev; do
+    [ -e /dev/xen/$d ] || { echo "check: /dev/xen/$d missing (module not loaded)"; ok=0; }
+done
+for b in evt-b gnt-b; do
+    [ -x /bin/$b ] || echo "check: /bin/$b not in this initramfs (exercise 6 not built before mkbox.sh)"
+done
+[ $ok = 1 ] && echo "check: /dev/xen/evtchn and gntdev present, ready for exercise 6"
+CHECK
+chmod +x rootfs/bin/check
+
 cat > rootfs/init <<'INIT'
 #!/bin/busybox sh
 /bin/busybox --install -s /bin
@@ -40,6 +54,7 @@ mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev 2>/dev/null
 for m in /lib/modules/*.ko; do insmod "$m"; done
+check
 echo "Hello from $(hostname) inside Xen"
 exec sh
 INIT

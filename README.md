@@ -273,6 +273,14 @@ sudo ./mkbox.sh
 sudo xl destroy box1; sudo xl create box.cfg
 ```
 
+Check that everything is in place, in Dom0 and in the guest:
+
+```bash
+sudo ./check-setup.sh ex6
+```
+
+The guest also runs `check` when it boots (and you can run it by hand in `xl console box1`): it tells you whether `/dev/xen/evtchn` and `/dev/xen/gntdev` exist.
+
 Events (two terminals in Dom0; the second one is the guest console):
 
 ```bash

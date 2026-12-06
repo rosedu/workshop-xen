@@ -48,5 +48,29 @@ fi
 # 4. guest files
 [ -f box-initrd.gz ] && [ -e vmlinuz ] && ok "box-initrd.gz and vmlinuz present" || bad "box-initrd.gz or vmlinuz missing" "run: sudo ./mkbox.sh from the repo root"
 
+# 5. exercise 6 (only with: ./check-setup.sh ex6)
+if [ "$1" = "ex6" ]; then
+    echo "Exercise 6 (Dom0 <-> box1)"
+    for b in evt-a evt-b gnt-a gnt-b; do
+        [ -x ex6-cross/$b ] || bad "ex6-cross/$b not built" "cd ex6-cross && make"
+    done
+    for b in evt-b gnt-b; do
+        [ -x ex6-cross/$b ] && ! file -L ex6-cross/$b | grep -q 'statically linked' && \
+            bad "ex6-cross/$b is not static" "it runs in the guest, which has no Xen libraries: use the Makefile"
+    done
+    if [ -f box-initrd.gz ]; then
+        LIST=$(zcat box-initrd.gz 2>/dev/null | cpio -t 2>/dev/null)
+        for f in bin/evt-b bin/gnt-b lib/modules/xen-evtchn.ko lib/modules/xen-gntdev.ko; do
+            echo "$LIST" | grep -q "^$f$" || bad "$f missing from box-initrd.gz" "build ex6 first, then rerun: sudo ./mkbox.sh"
+        done
+    fi
+    if DOMID=$(xl domid box1 2>/dev/null); then
+        ok "box1 is running with domid $DOMID (use it with evt-a / gnt-a)"
+    else
+        bad "box1 is not running" "sudo xl create box.cfg"
+    fi
+    [ $fail -eq 0 ] && ok "ex6 ready"
+fi
+
 [ $fail -eq 0 ] && echo "All good." || echo "Some checks failed, see TROUBLESHOOTING.md."
 exit $fail
