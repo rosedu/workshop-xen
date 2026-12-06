@@ -1,0 +1,10 @@
+*.qcow2
+*.ova
+*.vmdk
+box-initrd.gz
+rootfs/
+ex3-xs-list/xs-list
+ex4-evtchn/ping
+ex4-evtchn/pong
+ex5-gnttab/owner
+ex5-gnttab/mapper

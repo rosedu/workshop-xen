@@ -30,7 +30,7 @@ No virtualization experience needed. If you passed the Operating Systems (SO) co
 
 You start from a plain **Debian 13 VM** (QEMU/KVM on your laptop, no Xen in it yet). You build Xen **4.22.1** (latest stable, released 27 Nov 2026) from source, install it, reboot, and the same Debian comes back up as **Dom0** on top of your hypervisor.
 
-> TODO (organizers): link to the VM image (Debian 13, build dependencies preinstalled, 4 vCPU / 4 GiB RAM / 20 GiB disk) and a local mirror of the Xen tree for the venue Wi-Fi.
+> TODO (organizers): put the release link here (see [IMAGES.md](IMAGES.md)) and add a local mirror of the Xen tree for the venue Wi-Fi. Image: Debian 13, build dependencies preinstalled, 4 vCPU / 4 GiB RAM / 20 GiB disk. Download it the day before, not at the venue.
 
 ### 0. The VM
 
@@ -118,36 +118,23 @@ Clone this repository inside Dom0:
 git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen
 ```
 
-### Build a tiny guest
-
-We reuse the Dom0 kernel (Debian kernels support running as a PV guest) and a busybox initramfs, so no disk image is needed.
+Check that everything is in place (Dom0, Xen version, xenstored, free memory):
 
 ```bash
-mkdir -p rootfs/{bin,proc,sys,dev}
-cp /bin/busybox rootfs/bin/
-cat > rootfs/init <<'EOF'
-#!/bin/busybox sh
-/bin/busybox --install -s /bin
-mount -t proc proc /proc
-mount -t sysfs sys /sys
-echo "Hello from $(hostname) inside Xen"
-exec sh
-EOF
-chmod +x rootfs/init
-(cd rootfs && find . | cpio -o -H newc | gzip) > box-initrd.gz
+sudo ./check-setup.sh
 ```
 
-`box.cfg`:
+Stuck? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
+### Build a tiny guest
+
+We reuse the Dom0 kernel (Debian kernels support running as a PV guest) and a busybox initramfs, so no disk image is needed. `mkbox.sh` builds the initramfs, and [box.cfg](box.cfg) describes the guest:
+
+```bash
+sudo ./mkbox.sh
 ```
-name    = "box1"
-type    = "pv"
-kernel  = "/boot/vmlinuz"        # or /boot/vmlinuz-$(uname -r)
-ramdisk = "/root/workshop-xen/box-initrd.gz"
-memory  = 128
-vcpus   = 1
-extra   = "console=hvc0"
-```
+
+Run `xl` from the repository root so that `ramdisk = "box-initrd.gz"` is found. If `kernel` does not exist, point it at `/boot/vmlinuz-$(uname -r)`.
 
 ## Exercise 1: a box from birth to destroy (`xl`)
 
@@ -216,6 +203,8 @@ Programs need root in Dom0.
 
 ## Exercise 3: a tiny `xl list` in C (libxenstore)
 
+Skeleton with TODOs in [ex3-xs-list/](ex3-xs-list/): `cd ex3-xs-list && make && sudo ./xs-list`. The code below is the starting point.
+
 ```c
 #include <stdio.h>
 #include <stdlib.h>
@@ -245,6 +234,8 @@ int main(void)
 
 ## Exercise 4: ping-pong over an event channel (libxenevtchn)
 
+Skeletons in [ex4-evtchn/](ex4-evtchn/): `pong.c` is A, `ping.c` is B. Start `pong` first.
+
 Both programs run in Dom0, so the remote domain is `0`.
 
 - **A**: `xenevtchn_open()`, `port = xenevtchn_bind_unbound_port(xce, 0)`, write `port` to `/local/domain/0/data/ping-port`, then `select()` on `xenevtchn_fd(xce)`.
@@ -255,11 +246,17 @@ Measure the round trip for 10 000 pings.
 
 ## Exercise 5: share a page (libxengnttab)
 
+Skeletons in [ex5-gnttab/](ex5-gnttab/): `owner.c` is A, `mapper.c` is B. Start `owner` first.
+
 - **A**: `gs = xengntshr_open(NULL, 0)`, `page = xengntshr_share_pages(gs, 0, 1, &ref, 1)`, `strcpy(page, "hello")`, write `ref` to XenStore.
 - **B**: `gt = xengnttab_open(NULL, 0)`, `p = xengnttab_map_grant_ref(gt, 0, ref, PROT_READ)`, print it, `xengnttab_unmap(gt, p, 1)`.
 - **A**: `xengntshr_unshare(gs, page, 1)` when done.
 
 **Stretch:** combine exercises 4 and 5: A writes into the shared page, notifies, B reads and answers. That is the skeleton of every Xen split driver (`netfront`/`netback`, `blkfront`/`blkback`).
+
+## Solutions
+
+In the `solutions` branch of this repository, published at the end of the workshop: `git checkout solutions`.
 
 ## Going further
 
@@ -267,3 +264,7 @@ Measure the round trip for 10 000 pings.
 - Docs: `man xl`, `man xl.cfg`, <https://xenbits.xen.org/docs/>
 - Project: <https://xenproject.org>
 - Patches go to the `xen-devel` mailing list via `git send-email`.
+
+## License
+
+[MIT](LICENSE).
