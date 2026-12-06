@@ -34,7 +34,16 @@ You start from a plain **Debian 13 VM** (QEMU/KVM on your laptop, no Xen in it y
 
 ### 0. The VM
 
-Run it with KVM and a serial console, so you can watch Xen boot:
+The image ships as an **OVA** (VirtualBox, VMware) and a **qcow2** (QEMU/KVM). Give it 4 vCPUs, 4 GiB RAM and a 20 GiB disk. Pick what runs on your laptop:
+
+| Your laptop          | Use                                                  |
+| -------------------- | ---------------------------------------------------- |
+| Linux                | QEMU/KVM (command below) or virt-manager             |
+| Windows              | VMware Workstation Pro (free) or VirtualBox 7: *File → Import Appliance* |
+| macOS on Intel       | VMware Fusion (free) or VirtualBox 7                 |
+| macOS on Apple Silicon | Ask us for a lab machine: x86 Xen does not run there at a usable speed |
+
+QEMU/KVM, with the serial console in your terminal:
 
 ```bash
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
@@ -42,7 +51,9 @@ qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
     -nic user,hostfwd=tcp::2222-:22
 ```
 
-Guests in this workshop are paravirtualized (PV), so they do not need nested VT-x/AMD-V inside the VM.
+Guests in this workshop are paravirtualized (PV), so they do not need nested VT-x/AMD-V: you do **not** have to enable nested virtualization in VirtualBox or VMware.
+
+On Windows, if Hyper-V, WSL2 or Memory Integrity is on, VirtualBox runs on top of Hyper-V and gets slow. VMware Workstation copes better with that; otherwise turn Hyper-V off for the day.
 
 ### 1. Build dependencies
 
@@ -82,7 +93,7 @@ Debian's GRUB finds `/boot/xen*.gz` on its own. Make the Xen entry the default a
 
 ```bash
 sudo mv /etc/grub.d/20_linux_xen /etc/grub.d/09_linux_xen
-echo 'GRUB_CMDLINE_XEN_DEFAULT="dom0_mem=1024M,max:1024M console=com1 com1=115200"' \
+echo 'GRUB_CMDLINE_XEN_DEFAULT="dom0_mem=1024M,max:1024M console=vga,com1 com1=115200"' \
     | sudo tee -a /etc/default/grub
 sudo update-grub
 sudo reboot
@@ -90,7 +101,7 @@ sudo reboot
 
 ### 4. Check that you are in Dom0
 
-On the serial console you should see Xen's own boot log before Linux. Then:
+On the console you should see Xen's own boot log (`(XEN) ...` lines) before Linux. Then:
 
 ```bash
 sudo xl info | grep xen_version    # 4.22.1
