@@ -9,7 +9,7 @@ No virtualization experience needed. If you passed the Operating Systems (SO) co
 
 | Time        | What                                   |
 | ----------- | -------------------------------------- |
-| 10:00–11:30 | Project overview, setup                |
+| 10:00–11:30 | Project overview; build and install Xen|
 | 11:30–13:30 | Hands-on: `xl` and XenStore (ex. 1–2)  |
 | 13:30–14:30 | Pizza                                  |
 | 14:30–17:30 | Hands-on: Xen C libraries (ex. 3–5)    |
@@ -26,24 +26,85 @@ No virtualization experience needed. If you passed the Operating Systems (SO) co
 | Shared memory          | Grant table     |
 | `/proc`, config files  | XenStore        |
 
-## Setup
+## Setup: build Xen yourself, then boot into it
 
-You work inside a prepared VM that runs Xen nested on your laptop (QEMU/KVM). Inside it, Dom0 is Debian with Xen installed. Guests are paravirtualized (PV), so they do not need hardware virtualization inside the nested VM.
+You start from a plain **Debian 13 VM** (QEMU/KVM on your laptop, no Xen in it yet). You build Xen **4.22.1** (latest stable, released 27 Nov 2026) from source, install it, reboot, and the same Debian comes back up as **Dom0** on top of your hypervisor.
 
-> TODO (organizers): link to the VM image / lab machines and login details.
+> TODO (organizers): link to the VM image (Debian 13, build dependencies preinstalled, 4 vCPU / 4 GiB RAM / 20 GiB disk) and a local mirror of the Xen tree for the venue Wi-Fi.
 
-Building your own Dom0 instead (Debian):
+### 0. The VM
+
+Run it with KVM and a serial console, so you can watch Xen boot:
 
 ```bash
-sudo apt install xen-system-amd64 xen-utils xenstore-utils libxen-dev build-essential busybox-static cpio
-sudo reboot              # pick the "Debian GNU/Linux, with Xen hypervisor" GRUB entry
-sudo xl info             # if this prints a xen_version, you are in Dom0
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
+    -drive file=xen-workshop.qcow2,if=virtio -nographic \
+    -nic user,hostfwd=tcp::2222-:22
 ```
+
+Guests in this workshop are paravirtualized (PV), so they do not need nested VT-x/AMD-V inside the VM.
+
+### 1. Build dependencies
+
+Already installed on the workshop image. On your own Debian 13:
+
+```bash
+sudo apt install build-essential git bison flex pkg-config python3-dev \
+    uuid-dev libyajl-dev libncurses-dev libglib2.0-dev libpixman-1-dev \
+    libzstd-dev liblzma-dev libbz2-dev zlib1g-dev libaio-dev libnl-3-dev \
+    iasl gettext qemu-system-x86 busybox-static cpio
+```
+
+### 2. Clone and build
+
+```bash
+git clone --depth 1 -b RELEASE-4.22.1 https://gitlab.com/xen-project/xen.git
+cd xen
+./configure --prefix=/usr --disable-docs --disable-stubdom \
+            --with-system-qemu=/usr/bin/qemu-system-i386
+make -j$(nproc) dist-xen      # the hypervisor: xen/xen.gz
+make -j$(nproc) dist-tools    # xl, xenstored, libxenstore, libxenevtchn, ...
+```
+
+`--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
+
+Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–5.
+
+### 3. Install and make it boot by default
+
+```bash
+sudo make install-xen install-tools
+sudo ldconfig
+sudo systemctl enable xen-init-dom0 xenstored xenconsoled
+```
+
+Debian's GRUB finds `/boot/xen*.gz` on its own. Make the Xen entry the default and give Dom0 a fixed amount of memory:
+
+```bash
+sudo mv /etc/grub.d/20_linux_xen /etc/grub.d/09_linux_xen
+echo 'GRUB_CMDLINE_XEN_DEFAULT="dom0_mem=1024M,max:1024M console=com1 com1=115200"' \
+    | sudo tee -a /etc/default/grub
+sudo update-grub
+sudo reboot
+```
+
+### 4. Check that you are in Dom0
+
+On the serial console you should see Xen's own boot log before Linux. Then:
+
+```bash
+sudo xl info | grep xen_version    # 4.22.1
+sudo xl list                       # Domain-0 is you
+```
+
+If `xl` says it cannot open the hypervisor interface, you booted plain Linux: check the GRUB menu.
+
+Everything from here on (the `xl` you run, the headers and libraries you link against) is the code you just built. No `libxen-dev` package needed.
 
 Clone this repository inside Dom0:
 
 ```bash
-git clone <this-repo-url> xen-workshop && cd xen-workshop
+git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen
 ```
 
 ### Build a tiny guest
@@ -71,7 +132,7 @@ chmod +x rootfs/init
 name    = "box1"
 type    = "pv"
 kernel  = "/boot/vmlinuz"        # or /boot/vmlinuz-$(uname -r)
-ramdisk = "/root/xen-workshop/box-initrd.gz"
+ramdisk = "/root/workshop-xen/box-initrd.gz"
 memory  = 128
 vcpus   = 1
 extra   = "console=hvc0"
