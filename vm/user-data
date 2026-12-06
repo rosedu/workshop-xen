@@ -36,6 +36,8 @@ packages:
   - qemu-system-x86
   - busybox-static
   - cpio
+  - libsystemd-dev
+  - systemd-dev
   - wget
   - ca-certificates
   - file

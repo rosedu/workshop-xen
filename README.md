@@ -65,7 +65,8 @@ Already installed on the workshop image. On your own Debian 13:
 sudo apt install build-essential git bison flex pkg-config python3-dev \
     uuid-dev libyajl-dev libncurses-dev libglib2.0-dev libpixman-1-dev \
     libzstd-dev liblzma-dev libbz2-dev zlib1g-dev libaio-dev libnl-3-dev \
-    acpica-tools gettext qemu-system-x86 busybox-static cpio
+    acpica-tools gettext qemu-system-x86 busybox-static cpio \
+    libsystemd-dev systemd-dev
 ```
 
 ### 2. Clone and build
@@ -73,13 +74,13 @@ sudo apt install build-essential git bison flex pkg-config python3-dev \
 ```bash
 git clone --depth 1 -b RELEASE-4.22.1 https://gitlab.com/xen-project/xen.git
 cd xen
-./configure --prefix=/usr --disable-docs --disable-stubdom \
+./configure --prefix=/usr --enable-systemd --disable-docs --disable-stubdom \
             --with-system-qemu=/usr/bin/qemu-system-i386
 make -j$(nproc) dist-xen      # the hypervisor: xen/xen.gz
 make -j$(nproc) dist-tools    # xl, xenstored, libxenstore, libxenevtchn, ...
 ```
 
-`--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
+`--enable-systemd` is needed: without it the build installs no `xenstored.service`, `xenconsoled.service` or `xen-init-dom0.service`. `--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
 
 Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–5.
 
