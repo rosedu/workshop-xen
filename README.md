@@ -32,7 +32,7 @@ Slides: [`slides/xen-workshop.pdf`](slides/xen-workshop.pdf) (editable: [`slides
 
 You start from a plain **Debian 13 VM** (QEMU/KVM on your laptop, no Xen in it yet). You build Xen **4.22.1** (latest stable, released 27 Nov 2026) from source, install it, reboot, and the same Debian comes back up as **Dom0** on top of your hypervisor.
 
-> TODO (organizers): put the release link here (see [IMAGES.md](IMAGES.md)) and add a local mirror of the Xen tree for the venue Wi-Fi. Image: Debian 13, build dependencies preinstalled, 4 vCPU / 4 GiB RAM / 20 GiB disk. Download it the day before, not at the venue.
+Download the image the day before, not at the venue (about 1.5 GiB): [xen-workshop.qcow2](https://github.com/rosedu/workshop-xen/releases/download/images-v1/xen-workshop.qcow2) (QEMU/KVM), [xen-workshop.ova](https://github.com/rosedu/workshop-xen/releases/download/images-v1/xen-workshop.ova) (VirtualBox, VMware), and [SHA256SUMS](https://github.com/rosedu/workshop-xen/releases/download/images-v1/SHA256SUMS). Check the download with `sha256sum -c SHA256SUMS`. Log in as `root`, password `xen`; the Xen source is already cloned in `/root/xen`.
 
 ### 0. The VM
 
