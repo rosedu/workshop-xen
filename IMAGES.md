@@ -8,14 +8,16 @@ The `.qcow2` and `.ova` are too big for git (GitHub rejects files over 100 MiB, 
 # qcow2: compress (zero free space in the guest first: sudo fstrim -av, or dd zeros then rm)
 qemu-img convert -O qcow2 -c xen-workshop-raw.qcow2 xen-workshop.qcow2
 
-# ova: export from VirtualBox after compacting the disk
-VBoxManage export xen-workshop --output xen-workshop.ova
+# ova: no VirtualBox needed
+vm/make-ova.sh xen-workshop.qcow2 xen-workshop.ova
 
 ls -lh xen-workshop.*                 # each file must be < 2 GiB
 sha256sum xen-workshop.qcow2 xen-workshop.ova > SHA256SUMS
 ```
 
 If a file is over 2 GiB, split it (`split -b 1900M -d xen-workshop.ova xen-workshop.ova.part-`) and tell people to run `cat xen-workshop.ova.part-* > xen-workshop.ova`.
+
+The network config in the image must not depend on the NIC: the cloud image ships a netplan file bound to QEMU's MAC address (`52:54:00:12:34:56`), which leaves VirtualBox and VMware with no network. The workshop image has `/etc/netplan/50-cloud-init.yaml` matching `name: "e*"` with DHCP, and cloud-init's network config is disabled (`/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`). Check any rebuilt image with a different MAC (`-device e1000,mac=08:00:27:ab:cd:ef`).
 
 ## 2. Upload
 

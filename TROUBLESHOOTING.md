@@ -71,6 +71,8 @@ Start with `sudo ./check-setup.sh ex6` in Dom0 and `check` inside the guest.
 
 ## The VM does not boot / no network
 
+- No network in VirtualBox or VMware: check `ip -br a` (an interface name starting with `e` should have an address). If not, `networkctl` shows the interface state; `sudo dhclient -v` on it is a quick workaround.
+
 - QEMU: use `-enable-kvm`; without KVM it works but is slow.
 - Apple Silicon Macs cannot run x86 Xen at a usable speed: ask for a lab machine.
 - SSH into the QEMU VM: `ssh -p 2222 user@localhost`.
