@@ -9,7 +9,8 @@ DISK=$NAME-disk001.vmdk
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-CAP=$(qemu-img info --output=json "$SRC" | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+CAP=$(qemu-img info "$SRC" | sed -n 's/^virtual size:.*(\([0-9]*\) bytes).*/\1/p')
+case "$CAP" in ''|*[!0-9]*) echo "cannot read the virtual size of $SRC" >&2; exit 1 ;; esac
 qemu-img convert -O vmdk -o subformat=streamOptimized,compat6 "$SRC" "$TMP/$DISK"
 SZ=$(stat -c %s "$TMP/$DISK")
 
