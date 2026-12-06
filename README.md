@@ -5,6 +5,8 @@ Saturday, 12 December 2026, 10:00–18:00 EET, Faculty of Automatic Control and 
 
 No virtualization experience needed. If you passed the Operating Systems (SO) course, you already know every idea used here: processes, PIDs, system calls, signals, shared memory. Xen applies them one floor lower.
 
+Slides: [`slides/xen-workshop.pdf`](slides/xen-workshop.pdf) (editable: [`slides/xen-workshop.pptx`](slides/xen-workshop.pptx)).
+
 ## Schedule
 
 | Time        | What                                   |
