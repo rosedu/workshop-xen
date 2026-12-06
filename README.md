@@ -260,6 +260,17 @@ Skeletons in [ex5-gnttab/](ex5-gnttab/): `owner.c` is A, `mapper.c` is B. Start 
 
 In the `solutions` branch of this repository, published at the end of the workshop: `git checkout solutions`.
 
+## Stretch: the same thing across two domains
+
+Exercises 4 and 5 run both ends in Dom0 (remote domain `0`), which teaches the API but not the point: two *different* domains talking. To do it for real, run A in Dom0 and B inside `box1`:
+
+1. A takes the guest's domid (`xl domid box1`) instead of `0`: `xenevtchn_bind_unbound_port(xce, domid)`, `xengntshr_share_pages(gs, domid, ...)`.
+2. B runs inside the guest, so it needs a **statically linked** binary in the initramfs, and its remote domain is `0`.
+3. The guest kernel needs `/dev/xen/evtchn`, `/dev/xen/gntdev` and `/dev/xen/xenbus` (on Debian probably the modules `xen-evtchn` and `xen-gntdev`: copy them into the initramfs and `insmod` them from `init`).
+4. A guest may only write under `/local/domain/<its domid>/`, so A publishes the port or ref there (Dom0 can write anywhere), not under `/local/domain/0/data/`.
+
+This part is **untested**: it needs the real image. Treat it as a bonus; the Dom0-only versions are the safe path.
+
 ## Going further
 
 - Source: <https://gitlab.com/xen-project/xen> (the libraries above live in `tools/libs/`)
