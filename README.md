@@ -14,7 +14,7 @@ Slides: [`slides/xen-workshop.pdf`](slides/xen-workshop.pdf) (editable: [`slides
 | 10:00–11:30 | Project overview; build and install Xen|
 | 11:30–13:30 | Hands-on: `xl` and XenStore (ex. 1–2)  |
 | 13:30–14:30 | Pizza                                  |
-| 14:30–17:30 | Hands-on: Xen C libraries (ex. 3–5)    |
+| 14:30–17:30 | Hands-on: Xen C libraries (ex. 3–6)    |
 | 17:30–18:00 | Outcomes and wrap-up                   |
 
 ## From SO to Xen
@@ -257,22 +257,49 @@ Skeletons in [ex5-gnttab/](ex5-gnttab/): `owner.c` is A, `mapper.c` is B. Start 
 - **B**: `gt = xengnttab_open(NULL, 0)`, `p = xengnttab_map_grant_ref(gt, 0, ref, PROT_READ)`, print it, `xengnttab_unmap(gt, p, 1)`.
 - **A**: `xengntshr_unshare(gs, page, 1)` when done.
 
-**Stretch:** combine exercises 4 and 5: A writes into the shared page, notifies, B reads and answers. That is the skeleton of every Xen split driver (`netfront`/`netback`, `blkfront`/`blkback`).
+## Exercise 6: the same thing across two domains
+
+Exercises 4 and 5 run both ends in Dom0 (remote domain `0`): good for the API, but not the point. Here A runs in Dom0 and B runs **inside `box1`**, so the events and the shared page really cross a domain boundary. Skeletons in [ex6-cross/](ex6-cross/): `evt-a.c` / `evt-b.c` (events) and `gnt-a.c` / `gnt-b.c` (grants).
+
+Differences from exercises 4 and 5:
+
+- A takes the guest's domid (`xl domid box1`) instead of `0`: `xenevtchn_bind_unbound_port(xce, domid)`, `xengntshr_share_pages(gs, domid, ...)`. B's remote domain is `0`.
+- No XenStore here: A prints the port or grant ref, and you type it as an argument in the guest.
+- B needs no Xen libraries inside the guest: the Makefile links `evt-b` and `gnt-b` statically, and `mkbox.sh` puts them in the initramfs (with the `xen-evtchn` and `xen-gntdev` kernel modules; the busybox `init` loads them). So build first, then rebuild the guest:
+
+```bash
+cd ex6-cross && make && cd ..
+sudo ./mkbox.sh
+sudo xl destroy box1; sudo xl create box.cfg
+```
+
+Events (two terminals in Dom0; the second one is the guest console):
+
+```bash
+sudo ./ex6-cross/evt-a $(sudo xl domid box1)        # prints a port
+sudo xl console box1                                # then, inside the guest:
+evt-b <port>
+```
+
+Grants:
+
+```bash
+sudo ./ex6-cross/gnt-a $(sudo xl domid box1)        # prints a ref
+sudo xl console box1                                # then, inside the guest:
+gnt-b <ref>                                         # then press Enter in the Dom0 terminal
+```
+
+Questions:
+
+1. Compare the round-trip time with exercise 4 (both ends in Dom0). Why is a real cross-domain notification slower? (Hint: the hypervisor has to wake the other domain's vCPU.)
+2. Remove the "provided" block in `evt-b.c` that swallows the first event. What happens to `evt-a`, and why?
+3. In `gnt-b`, map the page with `PROT_READ` only and try to write to it. What does the guest see?
+
+**Stretch:** combine events and grants: A writes into the shared page and notifies, B reads and answers in the page. That is the skeleton of every Xen split driver (`netfront`/`netback`, `blkfront`/`blkback`).
 
 ## Solutions
 
 In the `solutions` branch of this repository, published at the end of the workshop: `git checkout solutions`.
-
-## Stretch: the same thing across two domains
-
-Exercises 4 and 5 run both ends in Dom0 (remote domain `0`), which teaches the API but not the point: two *different* domains talking. To do it for real, run A in Dom0 and B inside `box1`:
-
-1. A takes the guest's domid (`xl domid box1`) instead of `0`: `xenevtchn_bind_unbound_port(xce, domid)`, `xengntshr_share_pages(gs, domid, ...)`.
-2. B runs inside the guest, so it needs a **statically linked** binary in the initramfs, and its remote domain is `0`.
-3. The guest kernel needs `/dev/xen/evtchn`, `/dev/xen/gntdev` and `/dev/xen/xenbus` (on Debian probably the modules `xen-evtchn` and `xen-gntdev`: copy them into the initramfs and `insmod` them from `init`).
-4. A guest may only write under `/local/domain/<its domid>/`, so A publishes the port or ref there (Dom0 can write anywhere), not under `/local/domain/0/data/`.
-
-This part is **untested**: it needs the real image. Treat it as a bonus; the Dom0-only versions are the safe path.
 
 ## Going further
 

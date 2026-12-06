@@ -10,3 +10,7 @@ ex5-gnttab/owner
 ex5-gnttab/mapper
 debian-13-generic-amd64.qcow2
 vmlinuz
+ex6-cross/evt-a
+ex6-cross/evt-b
+ex6-cross/gnt-a
+ex6-cross/gnt-b

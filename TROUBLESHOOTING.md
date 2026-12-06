@@ -60,6 +60,13 @@ VirtualBox falls back to running on top of Hyper-V when Hyper-V, WSL2, Memory In
 
 You do **not** need nested virtualization: guests are PV.
 
+## Exercise 6: `evt-b` / `gnt-b` fail inside box1
+
+- `xenevtchn_open: No such file or directory` (or the same for gntdev): the Xen modules are not loaded. Check `ls /dev/xen` in the guest: it must show `evtchn`, `gntdev`, `xenbus`. If not, rerun `sudo ./mkbox.sh` (it copies `xen-evtchn` and `xen-gntdev` for the *running* kernel) and recreate the guest.
+- `evt-b: not found`: build ex6 *before* `mkbox.sh`, then `xl destroy box1` and `xl create box.cfg` again.
+- `bind_interdomain` fails: the port printed by `evt-a` was allocated for another domid. Restart `evt-a` with `$(xl domid box1)`; the domid changes every time you recreate the guest.
+- `evt-a` never exits: `evt-b` left before sending all its pings. Press Ctrl+C and rerun both.
+
 ## The VM does not boot / no network
 
 - QEMU: use `-enable-kvm`; without KVM it works but is slow.

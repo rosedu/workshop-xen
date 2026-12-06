@@ -15,12 +15,31 @@ mkdir -p rootfs/bin rootfs/proc rootfs/sys rootfs/dev
 cp "$BB" rootfs/bin/busybox
 mknod -m 600 rootfs/dev/console c 5 1
 
+# Xen device drivers the guest needs for exercise 6 (modules on Debian; busybox
+# insmod cannot read compressed ones, so unpack them here).
+mkdir -p rootfs/lib/modules
+for m in xen-evtchn xen-gntdev; do
+    f=$(find "/lib/modules/$(uname -r)" -name "$m.ko*" | head -n 1)
+    [ -n "$f" ] || { echo "module $m not found for $(uname -r)" >&2; exit 1; }
+    case "$f" in
+        *.xz)  xz -dc "$f" ;;
+        *.zst) zstd -dc "$f" ;;
+        *)     cat "$f" ;;
+    esac > "rootfs/lib/modules/$m.ko"
+done
+
+# Exercise 6, side B (static binaries), if they were built.
+for b in ex6-cross/evt-b ex6-cross/gnt-b; do
+    [ -x "$b" ] && cp "$b" rootfs/bin/ && echo "added $b"
+done
+
 cat > rootfs/init <<'INIT'
 #!/bin/busybox sh
 /bin/busybox --install -s /bin
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev 2>/dev/null
+for m in /lib/modules/*.ko; do insmod "$m"; done
 echo "Hello from $(hostname) inside Xen"
 exec sh
 INIT
