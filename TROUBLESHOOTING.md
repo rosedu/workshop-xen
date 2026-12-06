@@ -12,6 +12,8 @@ sudo update-grub                       # look for "Found Xen hypervisor" in the 
 ls /etc/grub.d/                        # 09_linux_xen (renamed from 20_linux_xen) should exist
 ```
 
+If `check-setup.sh` says *Xen is running but the Dom0 services are not*, Xen did boot and only the services are off (you skipped `systemctl enable`, or it failed): run `sudo systemctl enable --now xen-init-dom0 xenstored xenconsoled`. `/proc/xen` and `/dev/xen/privcmd` appear once they start.
+
 On the console you should see `(XEN) ...` lines before Linux starts. If not, you are not in Xen. Confirm from inside: `cat /proc/xen/capabilities` prints `control_d` in Dom0.
 
 ## `xenstored` does not start (`xenstore-ls` hangs or fails)

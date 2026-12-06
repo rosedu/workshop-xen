@@ -11,6 +11,8 @@ echo "Xen workshop setup check"
 # 1. Are we Dom0?
 if [ "$(cat /proc/xen/capabilities 2>/dev/null)" = "control_d" ]; then
     ok "running as Dom0"
+elif [ "$(cat /sys/hypervisor/type 2>/dev/null)" = "xen" ]; then
+    bad "Xen is running but the Dom0 services are not" "sudo systemctl enable --now xen-init-dom0 xenstored xenconsoled"
 else
     bad "not running as Dom0" "you booted plain Linux: pick the Xen entry in GRUB (see TROUBLESHOOTING.md)"
 fi
