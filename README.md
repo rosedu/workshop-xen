@@ -5,6 +5,8 @@ Saturday, 12 December 2026, 10:00–18:00 EET, Faculty of Automatic Control and 
 
 No virtualization experience needed. If you passed the Operating Systems (SO) course, you already know every idea used here: processes, PIDs, system calls, signals, shared memory. Xen applies them one floor lower.
 
+Slides: [`slides/xen-workshop.pdf`](slides/xen-workshop.pdf) (editable: [`slides/xen-workshop.pptx`](slides/xen-workshop.pptx)).
+
 ## Schedule
 
 | Time        | What                                   |
@@ -63,7 +65,8 @@ Already installed on the workshop image. On your own Debian 13:
 sudo apt install build-essential git bison flex pkg-config python3-dev \
     uuid-dev libyajl-dev libncurses-dev libglib2.0-dev libpixman-1-dev \
     libzstd-dev liblzma-dev libbz2-dev zlib1g-dev libaio-dev libnl-3-dev \
-    iasl gettext qemu-system-x86 busybox-static cpio
+    acpica-tools gettext qemu-system-x86 busybox-static cpio \
+    libsystemd-dev systemd-dev
 ```
 
 ### 2. Clone and build
@@ -71,13 +74,13 @@ sudo apt install build-essential git bison flex pkg-config python3-dev \
 ```bash
 git clone --depth 1 -b RELEASE-4.22.1 https://gitlab.com/xen-project/xen.git
 cd xen
-./configure --prefix=/usr --disable-docs --disable-stubdom \
+./configure --prefix=/usr --enable-systemd --disable-docs --disable-stubdom \
             --with-system-qemu=/usr/bin/qemu-system-i386
 make -j$(nproc) dist-xen      # the hypervisor: xen/xen.gz
 make -j$(nproc) dist-tools    # xl, xenstored, libxenstore, libxenevtchn, ...
 ```
 
-`--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
+`--enable-systemd` is needed: without it the build installs no `xenstored.service`, `xenconsoled.service` or `xen-init-dom0.service`. `--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
 
 Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–5.
 
@@ -134,7 +137,7 @@ We reuse the Dom0 kernel (Debian kernels support running as a PV guest) and a bu
 sudo ./mkbox.sh
 ```
 
-Run `xl` from the repository root so that `ramdisk = "box-initrd.gz"` is found. If `kernel` does not exist, point it at `/boot/vmlinuz-$(uname -r)`.
+Run `xl` from the repository root: `ramdisk = "box-initrd.gz"` and `kernel = "vmlinuz"` (a symlink `mkbox.sh` makes to `/boot/vmlinuz-$(uname -r)`) are relative paths.
 
 ## Exercise 1: a box from birth to destroy (`xl`)
 
@@ -257,6 +260,17 @@ Skeletons in [ex5-gnttab/](ex5-gnttab/): `owner.c` is A, `mapper.c` is B. Start 
 ## Solutions
 
 In the `solutions` branch of this repository, published at the end of the workshop: `git checkout solutions`.
+
+## Stretch: the same thing across two domains
+
+Exercises 4 and 5 run both ends in Dom0 (remote domain `0`), which teaches the API but not the point: two *different* domains talking. To do it for real, run A in Dom0 and B inside `box1`:
+
+1. A takes the guest's domid (`xl domid box1`) instead of `0`: `xenevtchn_bind_unbound_port(xce, domid)`, `xengntshr_share_pages(gs, domid, ...)`.
+2. B runs inside the guest, so it needs a **statically linked** binary in the initramfs, and its remote domain is `0`.
+3. The guest kernel needs `/dev/xen/evtchn`, `/dev/xen/gntdev` and `/dev/xen/xenbus` (on Debian probably the modules `xen-evtchn` and `xen-gntdev`: copy them into the initramfs and `insmod` them from `init`).
+4. A guest may only write under `/local/domain/<its domid>/`, so A publishes the port or ref there (Dom0 can write anywhere), not under `/local/domain/0/data/`.
+
+This part is **untested**: it needs the real image. Treat it as a bonus; the Dom0-only versions are the safe path.
 
 ## Going further
 

@@ -1,0 +1,46 @@
+#cloud-config
+# First-boot setup for the workshop image (applied by vm/run-vm.sh via NoCloud).
+disable_root: false
+ssh_pwauth: true
+chpasswd:
+  expire: false
+  users:
+    - {name: root, password: xen, type: text}
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-workshop.conf
+    content: |
+      PermitRootLogin yes
+      PasswordAuthentication yes
+package_update: true
+packages:
+  - build-essential
+  - git
+  - bison
+  - flex
+  - pkg-config
+  - python3-dev
+  - python3-setuptools
+  - uuid-dev
+  - libyajl-dev
+  - libncurses-dev
+  - libglib2.0-dev
+  - libpixman-1-dev
+  - libzstd-dev
+  - liblzma-dev
+  - libbz2-dev
+  - zlib1g-dev
+  - libaio-dev
+  - libnl-3-dev
+  - acpica-tools
+  - gettext
+  - qemu-system-x86
+  - busybox-static
+  - cpio
+  - libsystemd-dev
+  - systemd-dev
+  - wget
+  - ca-certificates
+  - file
+runcmd:
+  - systemctl restart ssh
+  - [sh, -c, "echo workshop-setup-done > /root/SETUP_DONE"]

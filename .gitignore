@@ -8,3 +8,5 @@ ex4-evtchn/ping
 ex4-evtchn/pong
 ex5-gnttab/owner
 ex5-gnttab/mapper
+debian-13-generic-amd64.qcow2
+vmlinuz
