@@ -92,6 +92,8 @@ sudo ldconfig
 sudo systemctl enable xen-init-dom0 xenstored xenconsoled
 ```
 
+You will see a few warnings about `xencommons` (a legacy SysV script) and `AF_VSOCK`. They are harmless: ignore them. `systemctl is-enabled xen-init-dom0 xenstored xenconsoled` should print `enabled` three times.
+
 Debian's GRUB finds `/boot/xen*.gz` on its own. Make the Xen entry the default and give Dom0 a fixed amount of memory:
 
 ```bash
@@ -232,7 +234,7 @@ int main(void)
 }
 ```
 
-1. Add the `memory/target` column, print it in MiB, compare with `xl list`.
+1. Add the `memory/target` column, print it in MiB, compare with `xl list`. Dom0 has no such key: print `-` for it.
 2. Make it live: `xs_watch(xs, "/local/domain", "tok")`, then loop on `xs_read_watch()` and reprint when something changes.
 
 ## Exercise 4: ping-pong over an event channel (libxenevtchn)

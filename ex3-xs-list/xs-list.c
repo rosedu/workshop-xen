@@ -20,8 +20,11 @@ static void print_domains(struct xs_handle *xs)
         snprintf(path, sizeof(path), "/local/domain/%s/memory/target", doms[i]);
         char *mem = xs_read(xs, XBT_NULL, path, &len);
 
-        printf("%-4s %-12s %8lu\n", doms[i], name ? name : "?",
-               mem ? strtoul(mem, NULL, 10) / 1024 : 0);
+        if (mem)    /* Dom0 has no memory/target */
+            printf("%-4s %-12s %8lu\n", doms[i], name ? name : "?",
+                   strtoul(mem, NULL, 10) / 1024);
+        else
+            printf("%-4s %-12s %8s\n", doms[i], name ? name : "?", "-");
         free(name);
         free(mem);
     }
