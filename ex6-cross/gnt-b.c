@@ -13,25 +13,21 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: %s <ref>\n", argv[0]);
         return 1;
     }
-    uint32_t ref = strtoul(argv[1], NULL, 10);
     xengnttab_handle *gt = xengnttab_open(NULL, 0);
 
     if (!gt) {
         perror("xengnttab_open");
         return 1;
     }
-
-    /* TODO 1: map Dom0's page, readable AND writable this time:
-     *   p = xengnttab_map_grant_ref(gt, 0, ref, PROT_READ | PROT_WRITE);
-     * TODO 2: print it, then answer: strcpy(p, "hello from box1");
-     * TODO 3: xengnttab_unmap(gt, p, 1); */
-    char *p = NULL;
-
-    (void)ref;
+    char *p = xengnttab_map_grant_ref(gt, 0, strtoul(argv[1], NULL, 10),
+                                      PROT_READ | PROT_WRITE);
     if (!p) {
-        fprintf(stderr, "gnt-b: nothing mapped yet, finish TODO 1 first\n");
+        perror("map_grant_ref");
         return 1;
     }
+    printf("Dom0 wrote: %s\n", p);
+    strcpy(p, "hello from box1");
+    xengnttab_unmap(gt, p, 1);
     xengnttab_close(gt);
     return 0;
 }

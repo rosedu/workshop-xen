@@ -1,6 +1,5 @@
 /* Exercise 6, events, side A (runs in Dom0).
  * Usage: sudo ./evt-a <domid of box1> [count]
- * Like pong.c from exercise 4, but the remote end is a different domain.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,25 +20,27 @@ int main(int argc, char **argv)
         perror("xenevtchn_open");
         return 1;
     }
-
-    /* TODO 1: allocate an unbound port that box1 (and only box1) may connect to:
-     *   port = xenevtchn_bind_unbound_port(xce, domid);
-     * The remote domain is <domid> this time, not 0. */
-    int port = -1;
-
-    (void)domid;
-
+    int port = xenevtchn_bind_unbound_port(xce, domid);
     if (port < 0) {
-        fprintf(stderr, "evt-a: no port yet, finish TODO 1 first\n");
+        perror("bind_unbound_port");
         return 1;
     }
     printf("port %d. In box1, run: evt-b %d %d\n", port, port, count);
     fflush(stdout);
 
     for (int i = 0; i < count; i++) {
-        /* TODO 2: wait for a ping: select() on xenevtchn_fd(xce).
-         * TODO 3: p = xenevtchn_pending(xce); xenevtchn_unmask(xce, p);
-         *         xenevtchn_notify(xce, p);   answer */
+        fd_set fds;
+        int fd = xenevtchn_fd(xce);
+
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
+        if (select(fd + 1, &fds, NULL, NULL, NULL) < 0)
+            break;
+        int p = xenevtchn_pending(xce);
+        if (p < 0)
+            break;
+        xenevtchn_unmask(xce, p);
+        xenevtchn_notify(xce, p);
     }
     printf("answered %d pings\n", count);
     xenevtchn_close(xce);

@@ -12,25 +12,19 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: %s <domid>\n", argv[0]);
         return 1;
     }
-    int domid = atoi(argv[1]);
     xengntshr_handle *gs = xengntshr_open(NULL, 0);
-    uint32_t ref = 0;
+    uint32_t ref;
 
     if (!gs) {
         perror("xengntshr_open");
         return 1;
     }
-
-    /* TODO 1: share one writable page with box1:
-     *   page = xengntshr_share_pages(gs, domid, 1, &ref, 1);
-     * TODO 2: strcpy(page, "hello from Dom0"); */
-    char *page = NULL;
-
-    (void)domid;
+    char *page = xengntshr_share_pages(gs, atoi(argv[1]), 1, &ref, 1);
     if (!page) {
-        fprintf(stderr, "gnt-a: nothing shared yet, finish TODO 1 first\n");
+        perror("share_pages");
         return 1;
     }
+    strcpy(page, "hello from Dom0");
     printf("ref %u. In box1, run: gnt-b %u\nThen press Enter here.\n", ref, ref);
     fflush(stdout);
     getchar();

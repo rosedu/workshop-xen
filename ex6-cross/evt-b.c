@@ -29,23 +29,14 @@ int main(int argc, char **argv)
         perror("xenevtchn_open");
         return 1;
     }
-
-    /* TODO 1: connect to Dom0's port:
-     *   local = xenevtchn_bind_interdomain(xce, 0, remote);
-     * (domain 0 = the owner of <remote>) */
-    int local = -1;
-
-    (void)remote;
-
+    int local = xenevtchn_bind_interdomain(xce, 0, remote);
     if (local < 0) {
-        fprintf(stderr, "evt-b: not connected yet, finish TODO 1 first\n");
+        perror("bind_interdomain");
         return 1;
     }
 
-    /* Provided: binding marks our new port pending, so the first event we
-     * would read is not an answer. Swallow it, or every round trip below is
-     * off by one and evt-a waits forever for its last ping.
-     * (Try removing this block and see.) */
+    /* Binding marks our new port pending: swallow that first event, or every
+     * round trip below would be off by one. */
     {
         fd_set fds;
         struct timeval tv = { 0, 200000 };
@@ -63,9 +54,18 @@ int main(int argc, char **argv)
 
     double t0 = now();
     for (int i = 0; i < count; i++) {
-        /* TODO 2: xenevtchn_notify(xce, local);
-         *         select() on xenevtchn_fd(xce);
-         *         p = xenevtchn_pending(xce); xenevtchn_unmask(xce, p); */
+        fd_set fds;
+        int fd = xenevtchn_fd(xce);
+
+        xenevtchn_notify(xce, local);
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
+        if (select(fd + 1, &fds, NULL, NULL, NULL) < 0)
+            break;
+        int p = xenevtchn_pending(xce);
+        if (p < 0)
+            break;
+        xenevtchn_unmask(xce, p);
     }
     double dt = now() - t0;
 
