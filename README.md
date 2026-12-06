@@ -65,7 +65,7 @@ Already installed on the workshop image. On your own Debian 13:
 sudo apt install build-essential git bison flex pkg-config python3-dev \
     uuid-dev libyajl-dev libncurses-dev libglib2.0-dev libpixman-1-dev \
     libzstd-dev liblzma-dev libbz2-dev zlib1g-dev libaio-dev libnl-3-dev \
-    iasl gettext qemu-system-x86 busybox-static cpio
+    acpica-tools gettext qemu-system-x86 busybox-static cpio
 ```
 
 ### 2. Clone and build
