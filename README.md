@@ -137,7 +137,7 @@ We reuse the Dom0 kernel (Debian kernels support running as a PV guest) and a bu
 sudo ./mkbox.sh
 ```
 
-Run `xl` from the repository root so that `ramdisk = "box-initrd.gz"` is found. If `kernel` does not exist, point it at `/boot/vmlinuz-$(uname -r)`.
+Run `xl` from the repository root: `ramdisk = "box-initrd.gz"` and `kernel = "vmlinuz"` (a symlink `mkbox.sh` makes to `/boot/vmlinuz-$(uname -r)`) are relative paths.
 
 ## Exercise 1: a box from birth to destroy (`xl`)
 

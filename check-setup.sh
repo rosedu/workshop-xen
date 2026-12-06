@@ -46,7 +46,7 @@ else
 fi
 
 # 4. guest files
-[ -f box-initrd.gz ] && ok "box-initrd.gz present" || bad "box-initrd.gz missing" "run: sudo ./mkbox.sh"
+[ -f box-initrd.gz ] && [ -e vmlinuz ] && ok "box-initrd.gz and vmlinuz present" || bad "box-initrd.gz or vmlinuz missing" "run: sudo ./mkbox.sh from the repo root"
 
 [ $fail -eq 0 ] && echo "All good." || echo "Some checks failed, see TROUBLESHOOTING.md."
 exit $fail

@@ -29,6 +29,9 @@ chmod +x rootfs/init
 (cd rootfs && find . | cpio -o -H newc --quiet | gzip) > box-initrd.gz
 echo "built box-initrd.gz ($(du -h box-initrd.gz | cut -f1))"
 
-KERNEL=$(sed -n 's/^kernel *= *"\([^"]*\)".*/\1/p' box.cfg)
-[ -e "$KERNEL" ] || echo "warning: kernel $KERNEL from box.cfg does not exist, edit box.cfg" >&2
+# Dom0's own kernel, as a PV guest kernel (box.cfg uses ./vmlinuz).
+K=/boot/vmlinuz-$(uname -r)
+[ -e "$K" ] || { echo "kernel $K not found: edit box.cfg" >&2; exit 1; }
+ln -sf "$K" vmlinuz
+echo "kernel: vmlinuz -> $K"
 echo "next: sudo xl create box.cfg"

@@ -40,7 +40,7 @@ sudo xl info | grep -E 'total_memory|free_memory'
 
 Other `xl create` errors:
 
-- `Could not open kernel file`: fix `kernel=` in `box.cfg` (`ls /vmlinuz /boot/vmlinuz*`).
+- `Could not open kernel file`: run `sudo ./mkbox.sh` again (it recreates the `vmlinuz` symlink), from the repository root.
 - `ramdisk` not found: run `sudo ./mkbox.sh`, and run `xl create` from the repository root.
 - Guest dies at once: `sudo xl dmesg | tail` and `sudo xl create -c box.cfg` to see its console.
 
