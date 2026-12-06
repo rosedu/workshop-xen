@@ -31,7 +31,13 @@ int main(int argc, char **argv)
     }
 
     /* TODO 1: read the remote port: char *s = xs_read(xs, XBT_NULL, PORT_PATH, &len); */
-    /* TODO 2: int local = xenevtchn_bind_interdomain(xce, 0, remote_port); */
+    /* TODO 2: local = xenevtchn_bind_interdomain(xce, 0, remote_port); */
+    int local = -1;
+
+    if (local < 0) {
+        fprintf(stderr, "ping: not connected yet, finish TODO 1 and 2 first\n");
+        return 1;
+    }
 
     double t0 = now();
     for (int i = 0; i < count; i++) {
