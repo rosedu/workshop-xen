@@ -92,6 +92,8 @@ sudo ldconfig
 sudo systemctl enable xen-init-dom0 xenstored xenconsoled
 ```
 
+You will see a few warnings about `xencommons` (a legacy SysV script) and `AF_VSOCK`. They are harmless: ignore them. `systemctl is-enabled xen-init-dom0 xenstored xenconsoled` should print `enabled` three times.
+
 Debian's GRUB finds `/boot/xen*.gz` on its own. Make the Xen entry the default and give Dom0 a fixed amount of memory:
 
 ```bash
