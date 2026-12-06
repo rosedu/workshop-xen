@@ -24,7 +24,9 @@ int main(void)
 
         /* TODO 1: also read /local/domain/<id>/memory/target (KiB, a string),
          *         convert it with strtoul() and print it in MiB.
-         *         Compare with the Mem column of `xl list`. */
+         *         Compare with the Mem column of `xl list`.
+         *         Note: Dom0 has no memory/target key, so xs_read() returns NULL
+         *         for it: print "-" in that case. */
         printf("%-4s %s\n", doms[i], name ? name : "?");
         free(name);
     }
