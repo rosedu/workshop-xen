@@ -1,6 +1,4 @@
-/* Exercise 4, side B: connects to A's port and times the round trip.
- * Run after pong:  sudo ./ping [count]
- */
+/* Exercise 4 (solution), side B. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -29,20 +27,37 @@ int main(int argc, char **argv)
         perror("open");
         return 1;
     }
-
-    /* TODO 1: read the remote port: char *s = xs_read(xs, XBT_NULL, PORT_PATH, &len); */
-    /* TODO 2: int local = xenevtchn_bind_interdomain(xce, 0, remote_port); */
+    char *s = xs_read(xs, XBT_NULL, PORT_PATH, &len);
+    if (!s) {
+        fprintf(stderr, "no %s: start pong first\n", PORT_PATH);
+        return 1;
+    }
+    int remote = atoi(s);
+    free(s);
+    int local = xenevtchn_bind_interdomain(xce, 0, remote);
+    if (local < 0) {
+        perror("bind_interdomain");
+        return 1;
+    }
 
     double t0 = now();
     for (int i = 0; i < count; i++) {
-        /* TODO 3: xenevtchn_notify(xce, local);
-         *         select() on xenevtchn_fd(xce);
-         *         p = xenevtchn_pending(xce); xenevtchn_unmask(xce, p); */
+        fd_set fds;
+        int fd = xenevtchn_fd(xce);
+
+        xenevtchn_notify(xce, local);
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
+        if (select(fd + 1, &fds, NULL, NULL, NULL) < 0)
+            break;
+        int p = xenevtchn_pending(xce);
+        if (p < 0)
+            break;
+        xenevtchn_unmask(xce, p);
     }
     double dt = now() - t0;
 
     printf("%d round trips in %.3f s: %.2f us each\n", count, dt, dt / count * 1e6);
-    (void)len;
     xs_close(xs);
     xenevtchn_close(xce);
     return 0;
