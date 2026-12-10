@@ -127,14 +127,6 @@ cd /root/workshop-xen && git pull
 
 No `/root/workshop-xen` (your own Debian, or an older image)? Clone it instead: `git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen`.
 
-Check that everything is in place (Dom0, Xen version, xenstored, free memory):
-
-```bash
-sudo ./check-setup.sh
-```
-
-Stuck? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
 ### Build a tiny guest
 
 We reuse the Dom0 kernel (Debian kernels support running as a PV guest) and a busybox initramfs, so no disk image is needed. `mkbox.sh` builds the initramfs, and [box.cfg](box.cfg) describes the guest:
@@ -144,6 +136,14 @@ sudo ./mkbox.sh
 ```
 
 Run `xl` from the repository root: `ramdisk = "box-initrd.gz"` and `kernel = "vmlinuz"` (a symlink `mkbox.sh` makes to `/boot/vmlinuz-$(uname -r)`) are relative paths.
+
+Check that everything is in place (Dom0, Xen version, xenstored, free memory, guest files):
+
+```bash
+sudo ./check-setup.sh
+```
+
+Stuck? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Exercise 1: a box from birth to destroy (`xl`)
 
