@@ -40,6 +40,23 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    /* Binding marks our new port pending: swallow that first event, or every
+     * round trip below would be off by one. */
+    {
+        fd_set fds;
+        struct timeval tv = { 0, 200000 };
+        int fd = xenevtchn_fd(xce);
+
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
+        if (select(fd + 1, &fds, NULL, NULL, &tv) > 0) {
+            int p = xenevtchn_pending(xce);
+
+            if (p >= 0)
+                xenevtchn_unmask(xce, p);
+        }
+    }
+
     double t0 = now();
     for (int i = 0; i < count; i++) {
         fd_set fds;
