@@ -11,4 +11,4 @@ trap 'kill $HTTP' EXIT
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
     -drive file="$IMG",if=virtio -nographic \
     -smbios 'type=1,serial=ds=nocloud;s=http://10.0.2.2:8000/' \
-    -nic user,hostfwd=tcp::2222-:22
+    -nic user,hostfwd=tcp:127.0.0.1:2222-:22

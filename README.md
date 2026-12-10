@@ -50,7 +50,7 @@ QEMU/KVM, with the serial console in your terminal:
 ```bash
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
     -drive file=xen-workshop.qcow2,if=virtio -nographic \
-    -nic user,hostfwd=tcp::2222-:22
+    -nic user,hostfwd=tcp:127.0.0.1:2222-:22
 ```
 
 Guests in this workshop are paravirtualized (PV), so they do not need nested VT-x/AMD-V: you do **not** have to enable nested virtualization in VirtualBox or VMware.
@@ -65,7 +65,7 @@ Already installed on the workshop image. On your own Debian 13:
 sudo apt install build-essential git bison flex pkg-config python3-dev \
     uuid-dev libyajl-dev libncurses-dev libglib2.0-dev libpixman-1-dev \
     libzstd-dev liblzma-dev libbz2-dev zlib1g-dev libaio-dev libnl-3-dev \
-    acpica-tools gettext qemu-system-x86 busybox-static cpio \
+    acpica-tools gettext qemu-system-x86 seabios busybox-static cpio \
     libsystemd-dev systemd-dev
 ```
 
@@ -76,12 +76,13 @@ On the workshop image the source is already in `/root/xen` (tag `RELEASE-4.22.1`
 ```bash
 cd /root/xen
 ./configure --prefix=/usr --enable-systemd --disable-docs --disable-stubdom \
-            --with-system-qemu=/usr/bin/qemu-system-i386
+            --with-system-qemu=/usr/bin/qemu-system-i386 \
+            --with-system-seabios=/usr/share/seabios/bios.bin
 make -j$(nproc) dist-xen      # the hypervisor: xen/xen.gz
 make -j$(nproc) dist-tools    # xl, xenstored, libxenstore, libxenevtchn, ...
 ```
 
-`--enable-systemd` is needed: without it the build installs no `xenstored.service`, `xenconsoled.service` or `xen-init-dom0.service`. `--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
+`--enable-systemd` is needed: without it the build installs no `xenstored.service`, `xenconsoled.service` or `xen-init-dom0.service`. `--with-system-qemu` skips building Xen's own QEMU (the slowest part), and `--disable-stubdom` skips the stub domains. Neither is needed for PV guests. `--with-system-seabios` uses Debian's SeaBIOS: without it, `make dist-tools` clones SeaBIOS from xenbits.xen.org and fails with no network. Start the build during the morning talk: the hypervisor takes a few minutes, the tools a bit longer.
 
 Take a look while it compiles: `xen/arch/x86/` is the hypervisor, `tools/xl/` is the `xl` you will use, `tools/libs/` holds the C libraries from exercises 3–6.
 
@@ -118,19 +119,13 @@ If `xl` says it cannot open the hypervisor interface, you booted plain Linux: ch
 
 Everything from here on (the `xl` you run, the headers and libraries you link against) is the code you just built. No `libxen-dev` package needed.
 
-Clone this repository inside Dom0:
+The workshop image already has this repository in `/root/workshop-xen`. Go there and get the latest fixes (needs network):
 
 ```bash
-git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen
+cd /root/workshop-xen && git pull
 ```
 
-Check that everything is in place (Dom0, Xen version, xenstored, free memory):
-
-```bash
-sudo ./check-setup.sh
-```
-
-Stuck? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+No `/root/workshop-xen` (your own Debian, or an older image)? Clone it instead: `git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen`.
 
 ### Build a tiny guest
 
@@ -141,6 +136,14 @@ sudo ./mkbox.sh
 ```
 
 Run `xl` from the repository root: `ramdisk = "box-initrd.gz"` and `kernel = "vmlinuz"` (a symlink `mkbox.sh` makes to `/boot/vmlinuz-$(uname -r)`) are relative paths.
+
+Check that everything is in place (Dom0, Xen version, xenstored, free memory, guest files):
+
+```bash
+sudo ./check-setup.sh
+```
+
+Stuck? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Exercise 1: a box from birth to destroy (`xl`)
 
@@ -247,6 +250,8 @@ Both programs run in Dom0, so the remote domain is `0`.
 - **A**: `xenevtchn_open()`, `port = xenevtchn_bind_unbound_port(xce, 0)`, write `port` to `/local/domain/0/data/ping-port`, then `select()` on `xenevtchn_fd(xce)`.
 - **B**: read the port from XenStore, `local = xenevtchn_bind_interdomain(xce, 0, port)`, `xenevtchn_notify(xce, local)`.
 - **A** wakes up: `p = xenevtchn_pending(xce)`, `xenevtchn_unmask(xce, p)`, notify back.
+
+Binding leaves one event pending on B's new port; the provided block in `ping.c` swallows it before timing starts.
 
 Measure the round trip for 10 000 pings.
 

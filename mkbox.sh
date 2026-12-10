@@ -56,7 +56,7 @@ mount -t devtmpfs dev /dev 2>/dev/null
 for m in /lib/modules/*.ko; do insmod "$m"; done
 check
 echo "Hello from $(hostname) inside Xen"
-exec sh
+exec setsid cttyhack sh
 INIT
 chmod +x rootfs/init
 
