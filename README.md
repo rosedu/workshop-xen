@@ -50,7 +50,7 @@ QEMU/KVM, with the serial console in your terminal:
 ```bash
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
     -drive file=xen-workshop.qcow2,if=virtio -nographic \
-    -nic user,hostfwd=tcp::2222-:22
+    -nic user,hostfwd=tcp:127.0.0.1:2222-:22
 ```
 
 Guests in this workshop are paravirtualized (PV), so they do not need nested VT-x/AMD-V: you do **not** have to enable nested virtualization in VirtualBox or VMware.
