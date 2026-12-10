@@ -119,11 +119,13 @@ If `xl` says it cannot open the hypervisor interface, you booted plain Linux: ch
 
 Everything from here on (the `xl` you run, the headers and libraries you link against) is the code you just built. No `libxen-dev` package needed.
 
-Clone this repository inside Dom0:
+The workshop image already has this repository in `/root/workshop-xen`. Go there and get the latest fixes (needs network):
 
 ```bash
-git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen
+cd /root/workshop-xen && git pull
 ```
+
+No `/root/workshop-xen` (your own Debian, or an older image)? Clone it instead: `git clone https://github.com/rosedu/workshop-xen.git && cd workshop-xen`.
 
 Check that everything is in place (Dom0, Xen version, xenstored, free memory):
 
