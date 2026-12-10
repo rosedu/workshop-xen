@@ -39,6 +39,24 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    /* Provided: binding marks our new port pending, so the first event we
+     * would read is not an answer. Swallow it, or every round trip below is
+     * off by one and pong waits forever for its last ping. */
+    {
+        fd_set fds;
+        struct timeval tv = { 0, 200000 };
+        int fd = xenevtchn_fd(xce);
+
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
+        if (select(fd + 1, &fds, NULL, NULL, &tv) > 0) {
+            int p = xenevtchn_pending(xce);
+
+            if (p >= 0)
+                xenevtchn_unmask(xce, p);
+        }
+    }
+
     double t0 = now();
     for (int i = 0; i < count; i++) {
         /* TODO 3: xenevtchn_notify(xce, local);

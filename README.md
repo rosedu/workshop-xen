@@ -248,6 +248,8 @@ Both programs run in Dom0, so the remote domain is `0`.
 - **B**: read the port from XenStore, `local = xenevtchn_bind_interdomain(xce, 0, port)`, `xenevtchn_notify(xce, local)`.
 - **A** wakes up: `p = xenevtchn_pending(xce)`, `xenevtchn_unmask(xce, p)`, notify back.
 
+Binding leaves one event pending on B's new port; the provided block in `ping.c` swallows it before timing starts.
+
 Measure the round trip for 10 000 pings.
 
 ## Exercise 5: share a page (libxengnttab)
